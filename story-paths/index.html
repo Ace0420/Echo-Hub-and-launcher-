@@ -57,6 +57,16 @@
     <!-- The shared hub link: "hub" and "donate". The same file is in every Echo game. -->
     <script src="echo-hub-link.js"></script>
 
+    <!-- THE STORY LIBRARY. One file per story, in the stories folder.
+         To add a story, write its file and add one line here.
+         The order here is the order of the story menu. -->
+    <script>window.ECHO_STORIES = [];</script>
+    <script src="stories/night-ferry.js"></script>
+    <script src="stories/hollow-house.js"></script>
+    <script src="stories/goblin-bakery.js"></script>
+    <script src="stories/station-nine.js"></script>
+    <script src="stories/lantern-pines.js"></script>
+
     <script>
         // ============================================================
         // ECHO STORY PATHS
@@ -70,7 +80,7 @@
         //
         // HOW THIS FILE IS LAID OUT
         //  PART 1  Page and browser checks
-        //  PART 2  The story                (the thing to write and add to)
+        //  PART 2  The story library         (the stories live in stories/)
         //  PART 3  Saving
         //  PART 4  Speaking, sounds, listening
         //  PART 5  Running the story
@@ -100,224 +110,35 @@
         }
 
         // ============================================================
-        // PART 2: THE STORY
-        //
-        // TO WRITE A SCENE: copy one block and change the words.
-        //  text     what is read out. Short sentences read best aloud.
-        //  place    a few words about where it is, for the AI narrator.
-        //  sound    'bell' or 'foghorn', played before the words.
-        //  choices  two or three. "label" is read out after "Say one, to".
-        //           "hears" is every word the microphone might hear for it.
-        //           "sets" remembers something. "needs" only offers the
-        //           choice if that something was set earlier.
-        //  ending   the name of the ending. A scene with an ending has no
-        //           choices.
-        // A scene's text can also depend on what was set, like the
-        // ending called mine below.
+        // PART 2: THE STORY LIBRARY
+        // Every story file adds itself to ECHO_STORIES. See
+        // stories/README.md for how to write one.
         // ============================================================
 
-        const STORY = {
-            id: 'nightFerry',
-            title: 'The Night Ferry',
-            start: 'bench',
-            scenes: {
-                bench: {
-                    place: 'a wooden bench below deck on a small ferry at night',
-                    sound: 'foghorn',
-                    text: [
-                        'You wake on a wooden bench. The whole room is rocking, gently, like a cradle.',
-                        'A foghorn moans somewhere above you. You are on a boat, at night, and you do not remember getting on.',
-                        'In your coat pocket is a brass ticket. It hums, very softly, when you hold it.',
-                        'Footsteps pace on the deck overhead. Down the hall, a radio crackles.'
-                    ],
-                    choices: [
-                        { label: 'go up to the deck', hears: ['deck', 'up', 'upstairs', 'footsteps', 'stairs'], to: 'deck' },
-                        { label: 'follow the radio', hears: ['radio', 'hall', 'hallway', 'crackle'], to: 'radio' }
-                    ]
-                },
-                deck: {
-                    place: 'the open deck of a small ferry in thick night fog',
-                    text: [
-                        'Cold wet air slaps your face. The fog is so thick it feels like walking into a cloud.',
-                        'A woman speaks from the railing. Her voice is low and amused. I am Mara. I run this ferry.',
-                        'She hears the ticket humming in your pocket and goes quiet. Nobody has carried one of those in years, she says.',
-                        'This ferry crosses once a year, she tells you. It carries what people have lost. Tonight the fog is bad, and I could use a second pair of ears.'
-                    ],
-                    choices: [
-                        { label: 'help Mara steer', hears: ['steer', 'wheel', 'mara', 'drive'], to: 'wheel' },
-                        { label: 'search the cargo hold', hears: ['search', 'hold', 'cargo', 'look'], to: 'hold' }
-                    ]
-                },
-                radio: {
-                    place: 'a narrow ship cabin with an old crackling radio',
-                    text: [
-                        'The hall ends in a tiny cabin. It smells of coffee that was made a very long time ago.',
-                        'An old radio sits on a shelf. Through the hiss, a man\'s voice repeats the same words.',
-                        'Ferry, ferry, this is the lighthouse. Can anyone hear me? Ferry, please answer.'
-                    ],
-                    choices: [
-                        { label: 'answer the radio', hears: ['answer', 'talk', 'reply', 'radio', 'speak', 'yes'], to: 'answer' },
-                        { label: 'leave it and go up to the deck', hears: ['leave', 'deck', 'up', 'upstairs', 'go'], to: 'deck' }
-                    ]
-                },
-                answer: {
-                    place: 'a ship cabin, talking on an old radio',
-                    text: [
-                        'You press the button and say hello. The voice laughs with relief.',
-                        'My name is Tobias. I keep the lighthouse. Listen close, because the fog out there is hungry.',
-                        'When you hear the bell ring three times, turn left. Left, toward my light. Anything else, and the fog will keep you.'
-                    ],
-                    choices: [
-                        { label: 'run up and tell the ferryman', hears: ['run', 'tell', 'ferryman', 'deck', 'up', 'go'], to: 'wheel' },
-                        { label: 'keep Tobias talking', hears: ['keep', 'talking', 'tobias', 'stay', 'ask', 'more'], to: 'tobias' }
-                    ]
-                },
-                tobias: {
-                    place: 'a ship cabin, a quiet voice on the radio',
-                    text: [
-                        'You ask about the ticket. Tobias goes quiet for a moment.',
-                        'Whoever holds that ticket gets one lost thing back, he says. Just one.',
-                        'Years ago I lost my dog, Biscuit, off these rocks. Best dog that ever lived. Snored like a tractor.',
-                        'I am not asking you to use it for him. But if you did, I would never forget it.'
-                    ],
-                    choices: [
-                        { label: 'promise to bring Biscuit home', hears: ['promise', 'biscuit', 'dog', 'yes', 'okay', 'i will'], to: 'wheel', sets: 'promised' },
-                        { label: 'tell him you will think about it', hears: ['think', 'maybe', 'later', 'decide', 'not sure'], to: 'wheel' }
-                    ]
-                },
-                hold: {
-                    place: 'a dark cargo hold full of old lost things',
-                    text: [
-                        'You climb down into the hold. It is full of lost things, and every one of them hums, like your ticket.',
-                        'You hear the soft clatter of umbrellas, the rustle of letters that were never sent, and one single sock, being dramatic about it.',
-                        'Then, through it all, a music box starts to play. You know this tune. Somebody used to sing it to you.'
-                    ],
-                    choices: [
-                        { label: 'open the music box', hears: ['open', 'music', 'box', 'tune', 'song'], to: 'musicbox' },
-                        { label: 'go back up and help steer', hears: ['back', 'up', 'steer', 'wheel', 'leave'], to: 'wheel' }
-                    ]
-                },
-                musicbox: {
-                    place: 'the corner of a dark cargo hold, beside a music box',
-                    text: [
-                        'The lid opens with a tiny click. The tune grows warmer, and for a moment you can almost remember the face of the person who sang it.',
-                        'Inside the box is a small iron key. It is warm, as if someone was just holding it.',
-                        'Your ticket hums louder, as if it approves.'
-                    ],
-                    choices: [
-                        { label: 'take the key', hears: ['take', 'key', 'grab', 'pocket', 'yes'], to: 'wheel', sets: 'key' },
-                        { label: 'leave it where it is', hears: ['leave', 'no', 'close', 'not'], to: 'wheel' }
-                    ]
-                },
-                wheel: {
-                    place: 'the wheelhouse of a ferry in thick fog',
-                    sound: 'bell',
-                    text: [
-                        'You find Mara at the wheel. The fog presses against the windows like a curious animal.',
-                        'Quiet, she says. Listen.',
-                        'Out in the dark, a bell rings. Once. Twice. Three times.',
-                        'Mara looks at you. You have the better ears tonight, she says. Which way?'
-                    ],
-                    choices: [
-                        { label: 'turn left', hears: ['left', 'port', 'light', 'lighthouse'], to: 'harbor' },
-                        { label: 'turn right', hears: ['right', 'write', 'starboard'], to: 'fog' },
-                        { label: 'go straight ahead', hears: ['straight', 'ahead', 'forward', 'keep going'], to: 'fog' }
-                    ]
-                },
-                fog: {
-                    place: 'a ferry drifting deep in silent fog',
-                    text: [
-                        'The ferry turns, and the fog closes behind you like a curtain.',
-                        'The engine goes quiet. Then the water goes quiet. Then everything does.',
-                        'Very far away, you think you hear a voice calling. Or maybe it is only the fog, pretending.'
-                    ],
-                    choices: [
-                        { label: 'shout as loud as you can', hears: ['shout', 'call', 'yell', 'scream', 'loud'], to: 'found' },
-                        { label: 'stay silent and drift', hears: ['silent', 'quiet', 'drift', 'wait', 'nothing', 'stay'], to: 'drift' }
-                    ]
-                },
-                found: {
-                    place: 'a ferry in fog as a lighthouse beam breaks through',
-                    sound: 'foghorn',
-                    text: [
-                        'You shout until your throat burns. For a long moment, nothing.',
-                        'Then a beam of light sweeps across the water, and a foghorn answers you.',
-                        'There you are, Mara mutters, swinging the wheel hard. Never let anyone tell you yelling does not solve problems.'
-                    ],
-                    choices: [
-                        { label: 'follow the light into the harbor', hears: ['follow', 'light', 'harbor', 'go', 'yes', 'continue'], to: 'harbor' },
-                        { label: 'hold the ticket up to the light', hears: ['ticket', 'hold', 'up', 'show'], to: 'harbor' }
-                    ]
-                },
-                harbor: {
-                    place: 'a quiet harbor lit by hundreds of hanging lanterns',
-                    text: [
-                        'The fog peels away, and the ferry glides into a harbor made of lantern light.',
-                        'Mara ties the rope and turns to you. This is where the ticket works, she says. Hold it up, and say what should come home.',
-                        'The ticket is humming so hard now it tickles your hand.'
-                    ],
-                    choices: [
-                        { label: 'ask for something of your own', hears: ['mine', 'my own', 'myself', 'me', 'own'], to: 'mine' },
-                        { label: 'bring Biscuit home to Tobias', hears: ['biscuit', 'dog', 'tobias', 'promise'], to: 'biscuit', needs: 'promised' },
-                        { label: 'give the ticket to Mara', hears: ['give', 'mara', 'her', 'ferryman'], to: 'keeper' }
-                    ]
-                },
+        const LIBRARY = (window.ECHO_STORIES || []).filter(function (s) {
+            return s && s.id && s.scenes && s.scenes[s.start];
+        });
 
-                // ---------------- ENDINGS ----------------
+        let story = null;   // the story being played
 
-                drift: {
-                    ending: 'the Quiet Ending',
-                    text: [
-                        'You let the quiet hold you. It is not frightening. It is like the moment just before sleep.',
-                        'When you open your eyes, you are on your own couch at home. It is morning. A bird is complaining outside.',
-                        'Your pocket is empty. But somewhere, very faintly, you can still hear a foghorn.'
-                    ]
-                },
-                mine: {
-                    ending: 'the Remembering Ending',
-                    text: function (flags) {
-                        if (flags.key) {
-                            return [
-                                'You hold up the ticket, and the iron key in your pocket grows warm.',
-                                'The tune from the music box rises from every lantern in the harbor at once, and you remember. Her name. Her kitchen. The way she hummed while she worked.',
-                                'You did not get back a thing. You got back a person, the way she lives in you. The ticket goes quiet, its job done.'
-                            ];
-                        }
-                        return [
-                            'You hold up the ticket and think of everything you have ever lost.',
-                            'Something small drops into your palm. A button. Blue, with a chipped edge. From your favorite coat, when you were six.',
-                            'It is such a small thing. You are surprised how hard you laugh, and how much your eyes sting.'
-                        ];
-                    }
-                },
-                biscuit: {
-                    ending: 'the Kind Ending',
-                    text: [
-                        'You hold up the ticket and say the name. Biscuit.',
-                        'From the end of the dock comes the sound of paws, a lot of paws for one dog, and a bark that could wake a whole town.',
-                        'A large, wet, extremely happy dog thunders past you and down the shore toward the lighthouse.',
-                        'Over the radio in the wheelhouse, you hear a man start to laugh, and then he cannot stop.'
-                    ]
-                },
-                keeper: {
-                    ending: 'the Keeper\'s Ending',
-                    text: [
-                        'You hold the ticket out to Mara. She stares at it for a long time.',
-                        'I have not been home in a hundred years, she says softly. She takes it, and steps onto the dock, and the lanterns lean toward her like old friends.',
-                        'Over her shoulder she calls back. The wheel is yours now. Mind the fog. Listen for the bell.',
-                        'And you do. Once a year, for a very long time.'
-                    ]
-                }
-            }
-        };
+        // The name of the ending a scene gives, which can depend on what was set.
+        function endingName(scene) {
+            return typeof scene.ending === 'function' ? scene.ending(state.flags) : scene.ending;
+        }
+
+        // Every ending a story has. A story with endings that depend on what was set lists them in "endings".
+        function allEndings(s) {
+            if (s.endings) return s.endings;
+            return Object.keys(s.scenes).map(id => s.scenes[id].ending).filter(e => typeof e === 'string');
+        }
 
         // ============================================================
         // PART 3: SAVING
-        // Where you are in the story, and which endings you have found.
+        // Each story keeps its own place and the endings found.
         // Kept on this device only.
         // ============================================================
 
-        const SAVE_KEY = 'echoStory_' + STORY.id;
+        const LAST_KEY = 'echoStory_last';
 
         const state = {
             scene: '',
@@ -325,25 +146,48 @@
             endings: {}
         };
 
-        function loadState() {
+        function saveKey(s) {
+            return 'echoStory_' + s.id;
+        }
+
+        function readSave(s) {
             try {
-                const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-                if (saved && STORY.scenes[saved.scene]) {
-                    state.scene = saved.scene;
-                    state.flags = saved.flags || {};
-                }
-                if (saved && saved.endings) state.endings = saved.endings;
-            } catch (e) {
-                // A missing save just means a fresh start.
-            }
+                const saved = JSON.parse(localStorage.getItem(saveKey(s)) || 'null');
+                if (saved && typeof saved === 'object') return saved;
+            } catch (e) {}
+            return null;
+        }
+
+        function loadState(s) {
+            const saved = readSave(s) || {};
+            state.scene = s.scenes[saved.scene] ? saved.scene : '';
+            state.flags = saved.flags || {};
+            // Endings are kept by name. Older saves kept them by scene, so turn those into names.
+            state.endings = {};
+            const names = allEndings(s);
+            Object.keys(saved.endings || {}).forEach(function (key) {
+                if (names.indexOf(key) !== -1) state.endings[key] = true;
+                else if (s.scenes[key] && typeof s.scenes[key].ending === 'string') state.endings[s.scenes[key].ending] = true;
+            });
         }
 
         function saveState() {
+            if (!story) return;
             try {
-                localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+                localStorage.setItem(saveKey(story), JSON.stringify(state));
+                localStorage.setItem(LAST_KEY, story.id);
             } catch (e) {
                 // Saving is a bonus. The story carries on without it.
             }
+        }
+
+        function endingsFound(s) {
+            const saved = readSave(s);
+            if (!saved || !saved.endings) return 0;
+            const names = allEndings(s);
+            return Object.keys(saved.endings).filter(function (key) {
+                return names.indexOf(key) !== -1 || (s.scenes[key] && typeof s.scenes[key].ending === 'string');
+            }).length;
         }
 
         // ============================================================
@@ -353,7 +197,7 @@
         // anything, so a tap mid-sentence can never leave it stuck.
         // ============================================================
 
-        const game = { started: false, listening: false, lastReport: [], confirmRestart: false };
+        const game = { started: false, listening: false, lastReport: [], confirmRestart: false, mode: 'menu' };
 
         let speechToken = 0;
 
@@ -472,6 +316,69 @@
                     tone.stop(now + 2.3);
                     return 2300;
                 }
+                if (kind === 'knock') {
+                    // Three heavy knocks on wood.
+                    for (let i = 0; i < 3; i++) {
+                        const at = now + i * 0.45;
+                        const tone = ctx.createOscillator();
+                        const volume = ctx.createGain();
+                        tone.type = 'triangle';
+                        tone.frequency.setValueAtTime(140, at);
+                        tone.frequency.exponentialRampToValueAtTime(60, at + 0.12);
+                        volume.gain.setValueAtTime(0.0001, at);
+                        volume.gain.exponentialRampToValueAtTime(0.5, at + 0.005);
+                        volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
+                        tone.connect(volume);
+                        volume.connect(ctx.destination);
+                        tone.start(at);
+                        tone.stop(at + 0.2);
+                    }
+                    return 1500;
+                }
+                if (kind === 'wind') {
+                    // Wind in the trees: soft noise that rises and falls.
+                    const length = ctx.sampleRate * 2.6;
+                    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+                    const noise = ctx.createBufferSource();
+                    const filter = ctx.createBiquadFilter();
+                    const volume = ctx.createGain();
+                    noise.buffer = buffer;
+                    filter.type = 'bandpass';
+                    filter.Q.value = 0.8;
+                    filter.frequency.setValueAtTime(300, now);
+                    filter.frequency.linearRampToValueAtTime(900, now + 1.2);
+                    filter.frequency.linearRampToValueAtTime(400, now + 2.5);
+                    volume.gain.setValueAtTime(0.0001, now);
+                    volume.gain.exponentialRampToValueAtTime(0.2, now + 1.0);
+                    volume.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+                    noise.connect(filter);
+                    filter.connect(volume);
+                    volume.connect(ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + 2.6);
+                    return 2400;
+                }
+                if (kind === 'beep' || kind === 'chime') {
+                    // beep: a station alarm, two short tones. chime: a shop door bell.
+                    const notes = kind === 'beep' ? [[1200, 0], [1200, 0.3], [1200, 0.6]] : [[1318, 0], [1760, 0.18]];
+                    notes.forEach(function (note) {
+                        const at = now + note[1];
+                        const tone = ctx.createOscillator();
+                        const volume = ctx.createGain();
+                        tone.type = kind === 'beep' ? 'square' : 'sine';
+                        tone.frequency.setValueAtTime(note[0], at);
+                        volume.gain.setValueAtTime(0.0001, at);
+                        volume.gain.exponentialRampToValueAtTime(kind === 'beep' ? 0.08 : 0.2, at + 0.01);
+                        volume.gain.exponentialRampToValueAtTime(0.0001, at + (kind === 'beep' ? 0.15 : 0.9));
+                        tone.connect(volume);
+                        volume.connect(ctx.destination);
+                        tone.start(at);
+                        tone.stop(at + 1);
+                    });
+                    return kind === 'beep' ? 1000 : 1100;
+                }
             } catch (e) {
                 // Sounds are a bonus.
             }
@@ -548,7 +455,7 @@
         // ============================================================
 
         function currentScene() {
-            return STORY.scenes[state.scene];
+            return story.scenes[state.scene];
         }
 
         function sceneText(scene) {
@@ -571,12 +478,9 @@
             }).join('. ') + '.';
         }
 
-        function endingCount() {
-            return Object.keys(STORY.scenes).filter(id => STORY.scenes[id].ending).length;
-        }
-
         function enter(id, before) {
-            const scene = STORY.scenes[id];
+            const scene = story.scenes[id];
+            game.mode = 'story';
             state.scene = id;
             const lines = (before || []).slice();
             const text = sceneText(scene);
@@ -588,12 +492,14 @@
             lines.push.apply(lines, text.slice(1));
 
             if (scene.ending) {
-                const firstTime = !state.endings[id];
-                state.endings[id] = true;
+                const name = endingName(scene);
+                const firstTime = !state.endings[name];
+                state.endings[name] = true;
                 const found = Object.keys(state.endings).length;
-                lines.push('The end. You found ' + scene.ending + (firstTime ? ', for the first time' : '') + '.');
-                lines.push('You have found ' + found + ' of ' + endingCount() + ' endings.');
-                lines.push('Say restart to take the ferry again.');
+                const total = allEndings(story).length;
+                lines.push('The end. You found ' + name + (firstTime ? ', for the first time' : '') + '.');
+                lines.push(found >= total ? 'That is every ending in this story. Well done.' : 'You have found ' + found + ' of ' + total + ' endings.');
+                lines.push('Say restart to play it again, or stories to pick another story.');
             } else {
                 lines.push(choicesSpoken());
             }
@@ -605,9 +511,14 @@
         // Works out which choice was meant: by its words first, then by number.
         function findChoice(command) {
             const choices = openChoices(currentScene());
+            // The choice whose words match the most wins, so "go inside" beats "go".
+            let best = null, bestScore = 0;
             for (const choice of choices) {
-                if (heard(command, choice.hears)) return choice;
+                let score = 0;
+                choice.hears.forEach(function (word) { if (heard(command, [word])) score += word.length; });
+                if (score > bestScore) { best = choice; bestScore = score; }
             }
+            if (best) return best;
             const words = command.trim().split(' ');
             const ordinals = [['first', 'one', '1', 'won'], ['second', 'two', '2'], ['third', 'three', '3']];
             for (let i = 0; i < choices.length; i++) {
@@ -626,7 +537,61 @@
         function restart() {
             game.confirmRestart = false;
             state.flags = {};
-            enter(STORY.start, ['Starting the story again from the beginning.']);
+            enter(story.start, ['Starting ' + story.title + ' again from the beginning.']);
+        }
+
+        // ---------------- The story menu ----------------
+
+        function libraryItem(s, i) {
+            const total = allEndings(s).length;
+            const found = endingsFound(s);
+            let line = (i + 1) + ', ' + s.title + ', ' + s.about + '.';
+            if (found) line += ' You have found ' + found + ' of ' + total + ' endings.';
+            return line;
+        }
+
+        function showMenu(before) {
+            game.mode = 'menu';
+            game.confirmRestart = false;
+            const lines = (before || []).slice();
+            lines.push('There are ' + LIBRARY.length + ' stories.');
+            LIBRARY.forEach(function (s, i) { lines.push(libraryItem(s, i)); });
+            lines.push('Tap, then say the name or number of a story.');
+            say(lines);
+        }
+
+        function findStory(command) {
+            for (const s of LIBRARY) {
+                if (command.includes(plain(s.title)) || heard(command, s.hears || [])) return s;
+            }
+            const words = command.trim().split(' ');
+            const numbers = [['first', 'one', '1', 'won'], ['second', 'two', '2'], ['third', 'three', '3'],
+                             ['fourth', 'four', '4'], ['fifth', 'five', '5'], ['sixth', 'six', '6'],
+                             ['seventh', 'seven', '7'], ['eighth', 'eight', '8']];
+            for (let i = 0; i < LIBRARY.length && i < numbers.length; i++) {
+                if (words.includes(numbers[i][0])) return LIBRARY[i];
+            }
+            for (let i = 0; i < LIBRARY.length && i < numbers.length; i++) {
+                if (numbers[i].slice(1).some(word => words.includes(word))) return LIBRARY[i];
+            }
+            if (words.length <= 2) {
+                const soundAlikes = [[], ['to', 'too'], ['tree', 'free'], ['for', 'fore']];
+                for (let i = 0; i < LIBRARY.length && i < soundAlikes.length; i++) {
+                    if (soundAlikes[i].some(word => words.includes(word))) return LIBRARY[i];
+                }
+            }
+            return null;
+        }
+
+        function openStory(s) {
+            story = s;
+            loadState(s);
+            sceneLinesReset();
+            if (state.scene && state.scene !== s.start && !currentScene().ending) {
+                return enter(state.scene, ['Welcome back to ' + s.title + '. Picking up where you left off. Say restart any time to begin again.']);
+            }
+            state.flags = {};
+            enter(s.start, [s.title + '.']);
         }
 
         // ============================================================
@@ -653,9 +618,24 @@
              'Dust and old paper tickle your nose, and something somewhere is ticking very politely.']
         ];
 
-        const SCENE_BLOCKED = /\b(left|right|north|south|east|west|ahead|behind|ticket|key|dog|choose|choice|decide|say|mara|tobias|he|she|they|man|woman|sorry|cannot|assistant|sentence)\b/i;
+        // Words that could mislead the player, plus signs the model went off script.
+        // Each story adds the names of its own characters.
+        const SCENE_BLOCKED_WORDS = ['left', 'right', 'north', 'south', 'east', 'west', 'ahead', 'behind',
+            'ticket', 'key', 'choose', 'choice', 'decide', 'say', 'he', 'she', 'they', 'man', 'woman',
+            'sorry', 'cannot', 'assistant', 'sentence'];
 
-        const sceneLines = {}, scenePending = {}, sceneTries = {};
+        function sceneBlocked() {
+            const words = SCENE_BLOCKED_WORDS.concat(story.names || []);
+            return new RegExp('\\b(' + words.join('|') + ')\\b', 'i');
+        }
+
+        let sceneLines = {}, scenePending = {}, sceneTries = {};
+
+        // Waiting lines belong to one story, so start fresh when the story changes.
+        function sceneLinesReset() {
+            sceneLines = {}; scenePending = {}; sceneTries = {};
+            if (narratorCore) narratorCore.clearQueue();
+        }
 
         if (narratorCore) {
             narratorCore.init({
@@ -667,19 +647,21 @@
 
         // Asks for a line for each scene the player could reach next.
         function prepareSceneLines() {
-            if (!narratorCore || narratorCore.narrator.state !== 'ready' || !state.scene) return;
+            if (!narratorCore || narratorCore.narrator.state !== 'ready' || !story || game.mode !== 'story' || !state.scene) return;
             if (!narratorCore.narrator.busy && narratorCore.narrator.queue.length === 0) {
                 for (const id in scenePending) scenePending[id] = false;
             }
             const next = openChoices(currentScene()).map(choice => choice.to);
+            const blocked = sceneBlocked();
+            const storyAtStart = story;
             next.forEach(function (id) {
-                const scene = STORY.scenes[id];
+                const scene = story.scenes[id];
                 if (!scene || !scene.place || sceneLines[id] || scenePending[id] || (sceneTries[id] || 0) >= 3) return;
                 scenePending[id] = true;
                 narratorCore.enqueue({
                     messages: narratorCore.buildMessages(SCENE_PROMPT, SCENE_EXAMPLES, 'Place: ' + scene.place + '.'),
-                    clean: function (raw) { return narratorCore.cleanSentence(raw, SCENE_BLOCKED); },
-                    onText: function (text) { scenePending[id] = false; if (!sceneLines[id]) sceneLines[id] = text; },
+                    clean: function (raw) { return narratorCore.cleanSentence(raw, blocked); },
+                    onText: function (text) { if (story !== storyAtStart) return; scenePending[id] = false; if (!sceneLines[id]) sceneLines[id] = text; },
                     onNothing: function () { scenePending[id] = false; sceneTries[id] = (sceneTries[id] || 0) + 1; }
                 });
             });
@@ -707,9 +689,15 @@
 
         function showHelp() {
             const lines = [];
+            if (game.mode === 'menu') {
+                lines.push('Say the name or number of a story to play it. Say stories to hear the list again.');
+                lines.push('Every story saves your place, so you can switch stories and come back.');
+                if (hubLink) lines.push(hubLink.helpLine());
+                return say(lines);
+            }
             if (currentScene().ending) lines.push('Say restart to begin the story again.');
             else lines.push('Pick what happens next. ' + choicesSpoken());
-            lines.push('Any time, say choices to hear the choices again, repeat to hear the last part again, or restart to begin again.');
+            lines.push('Any time, say choices to hear the choices again, repeat to hear the last part again, restart to begin again, or stories to pick a different story.');
             lines.push('Your place is saved, so you can stop and come back whenever you like.');
             if (narratorCore) lines.push('Say narrator on for extra sounds and smells written fresh on your own device.');
             if (hubLink) lines.push(hubLink.helpLine());
@@ -733,6 +721,20 @@
                 prepareSceneLines();
             }
 
+            if (heard(command, ['stories', 'story list', 'library', 'other stories', 'another story', 'different story', 'menu', 'story menu'])) {
+                return showMenu(game.mode === 'story' ? ['Your place is saved.'] : []);
+            }
+
+            if (game.mode === 'menu') {
+                if (heard(command, ['repeat', 'say again', 'say that again', 'come again', 'pardon'])) {
+                    return say(game.lastReport.length ? game.lastReport : 'Say stories to hear the list.');
+                }
+                if (heard(command, ['help', 'commands', 'what'])) return showHelp();
+                const chosen = findStory(command);
+                if (chosen) return openStory(chosen);
+                return say(['I heard, ' + spoken.trim() + '.', 'Say the name or number of a story, or say stories to hear the list.']);
+            }
+
             if (game.confirmRestart) {
                 if (heard(command, ['yes', 'yeah', 'yep', 'restart', 'okay', 'ok', 'sure'])) return restart();
                 game.confirmRestart = false;
@@ -740,7 +742,7 @@
             }
 
             if (heard(command, ['restart', 'start over', 'begin again', 'new story', 'play again', 'again from the start'])) {
-                if (currentScene().ending || state.scene === STORY.start) return restart();
+                if (currentScene().ending || state.scene === story.start) return restart();
                 game.confirmRestart = true;
                 return say('Start the story over from the beginning? Say yes, or no.');
             }
@@ -748,15 +750,15 @@
                 return say(game.lastReport.length ? game.lastReport : choicesSpoken());
             }
             if (command === ' help ' || heard(command, ['commands', 'help me'])) return showHelp();
-            if (heard(command, ['choices', 'options', 'what can i do', 'what are my choices', 'list', 'what'])) {
+            if (heard(command, ['choices', 'options', 'what can i do', 'what are my choices', 'list'])) {
                 if (currentScene().ending) return say('The story is over. Say restart to begin again.');
                 return say(choicesSpoken());
             }
             if (heard(command, ['endings', 'how many endings'])) {
-                return say('You have found ' + Object.keys(state.endings).length + ' of ' + endingCount() + ' endings.');
+                return say('You have found ' + Object.keys(state.endings).length + ' of ' + allEndings(story).length + ' endings in ' + story.title + '.');
             }
 
-            if (currentScene().ending) return say('The story is over. Say restart to begin again.');
+            if (currentScene().ending) return say('The story is over. Say restart to play it again, or stories to pick another.');
 
             const choice = findChoice(command);
             if (choice) {
@@ -765,24 +767,28 @@
             }
 
             if (heard(command, ['help'])) return showHelp();
+            if (heard(command, ['what'])) return say(choicesSpoken());
             say(['I heard, ' + spoken.trim() + '.', choicesSpoken()]);
         }
 
         function handleClick() {
             if (!game.started) {
-                // The first tap starts the story. Browsers keep a page silent until touched.
+                // The first tap starts the game. Browsers keep a page silent until touched.
                 game.started = true;
                 micButton.classList.remove('start-button');
-                if (state.scene && state.scene !== STORY.start && !currentScene().ending) {
-                    enter(state.scene, ['Welcome back to ' + STORY.title + '. Picking up where you left off. Say restart any time to begin again.']);
-                } else {
-                    state.flags = {};
-                    enter(STORY.start, [
-                        'Echo Story Paths. Tonight\'s story is ' + STORY.title + '.',
-                        'At the end of each scene, you will hear your choices. Tap, wait for the chirp, and say the one you want.'
-                    ]);
+                if (!LIBRARY.length) return say('No stories could be loaded. Please try again later.');
+                // Pick up the last story if it is part way through.
+                let lastId = '';
+                try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
+                const last = LIBRARY.find(s => s.id === lastId);
+                const lastSave = last ? readSave(last) : null;
+                if (last && lastSave && last.scenes[lastSave.scene] && lastSave.scene !== last.start && !last.scenes[lastSave.scene].ending) {
+                    return openStory(last);
                 }
-                return;
+                return showMenu([
+                    'Welcome to Echo Story Paths: spoken stories where you choose what happens next.',
+                    'At the end of each scene you will hear your choices. Tap, wait for the chirp, and say the one you want.'
+                ]);
             }
             startListening();
         }
@@ -791,7 +797,6 @@
         micButton.addEventListener('contextmenu', (e) => e.preventDefault());
 
         checkBrowserSupport();
-        loadState();
         displayText('Echo Story Paths. Tap the screen to begin.');
     </script>
 </body>
