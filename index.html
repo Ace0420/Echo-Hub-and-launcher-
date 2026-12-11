@@ -119,6 +119,10 @@
         <ul id="gameList"></ul>
     </nav>
 
+    <!-- The shared hub link. Here it only handles "donate", and adds a
+         donate link to the page once a donation address is set. -->
+    <script src="echo-hub-link.js"></script>
+
     <script>
         // ============================================================
         // ECHO HUB - One doorway to every Echo game
@@ -154,6 +158,12 @@
                 url: 'https://ace0420.github.io/Echo-Blackjack-V3/',
                 about: 'the card game twenty one',
                 hears: ['blackjack', 'black jack', 'twenty one', 'twenty-one', '21', 'cards']
+            },
+            {
+                name: 'Echo Story Paths',
+                url: 'https://ace0420.github.io/Echo-Hub-and-launcher-/story-paths/',
+                about: 'spoken adventures where you choose what happens next',
+                hears: ['story', 'stories', 'story paths', 'paths', 'ferry', 'night ferry', 'adventure story']
             }
         ];
 
@@ -194,7 +204,10 @@
         // SPEAKING
         // ============================================================
 
+        let lastSpoken = '';
+
         function speak(text, callback) {
+            lastSpoken = text;
             if (!synthesis || !window.SpeechSynthesisUtterance) {
                 if (callback) callback();
                 return;
@@ -275,6 +288,8 @@
             }
         }
 
+        // A fresh recognizer for every tap, the same way Echo Dungeon does it.
+        // Reusing one recognizer can leave it stuck on some phones.
         function initSpeechRecognition() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
@@ -296,12 +311,13 @@
             };
 
             recognition.onresult = function (event) {
-                handleCommand(event.results[0][0].transcript);
+                const heard = event.results[0][0].transcript;
+                stopListening();
+                setTimeout(function () { handleCommand(heard); }, 400);
             };
 
             recognition.onerror = function (event) {
-                isListening = false;
-                mainButton.classList.remove('listening');
+                stopListening();
                 updateStatus('TAP TO SPEAK', 'Say a game name, or say Help');
 
                 if (event.error === 'no-speech') {
@@ -312,17 +328,28 @@
             };
 
             recognition.onend = function () {
-                if (isListening) chirp('stop');
-                isListening = false;
-                mainButton.classList.remove('listening');
+                stopListening();
             };
 
             return true;
         }
 
+        function stopListening() {
+            if (isListening) chirp('stop');
+            isListening = false;
+            mainButton.classList.remove('listening');
+            if (recognition) {
+                try { recognition.stop(); } catch (e) {}
+                recognition = null;
+            }
+        }
+
         function startListening() {
-            if (!recognition && !initSpeechRecognition()) return;
-            if (isListening) return;
+            if (isListening) {
+                stopListening();
+                return;
+            }
+            if (!initSpeechRecognition()) return;
 
             try {
                 if (synthesis) synthesis.cancel();
@@ -334,6 +361,7 @@
                 chirp('start');
                 recognition.start();
             } catch (error) {
+                stopListening();
                 speak('The microphone did not start. Tap to try again.');
             }
         }
@@ -379,12 +407,33 @@
             });
         }
 
+        // The shared hub link: here it handles "donate".
+        const hubLink = window.EchoHubLink || null;
+        if (hubLink) {
+            hubLink.init({
+                say: function (text) { speak(text); },
+                isHub: true
+            });
+        }
+
         function handleCommand(heard) {
             const command = String(heard || '').toLowerCase().trim();
             vibrate([30, 30, 30]);
 
+            if (hubLink && hubLink.isCommand(command)) {
+                hubLink.handleCommand(command);
+                updateStatus('TAP TO SPEAK', 'Say a game name, or say Help');
+                return;
+            }
+
+            if (/\b(repeat|again)\b/.test(command) && lastSpoken) {
+                speak(lastSpoken);
+                return;
+            }
+
             if (command.includes('help')) {
-                const helpText = 'Say the name of a game, or its number, to open it. Say games to hear the list. The games are: ' + gamesSpoken();
+                const helpText = 'Say the name of a game, or its number, to open it. Say games to hear the list. Say repeat to hear the last thing again. ' +
+                                 (hubLink ? hubLink.helpLine() + ' ' : '') + 'The games are: ' + gamesSpoken();
                 speak(helpText);
                 updateStatus('HELP', 'Say a game name or its number');
                 return;
@@ -396,8 +445,7 @@
                 return;
             }
 
-            if (command.includes('what') || command.includes('list') || command.includes('games') ||
-                command.includes('repeat') || command.includes('again')) {
+            if (command.includes('what') || command.includes('list') || command.includes('games')) {
                 speak('You can play: ' + gamesSpoken() + ' Tap, then say a name or a number.');
                 updateStatus('GAMES', GAMES.map(function (g) { return g.name; }).join(', '));
                 return;
@@ -425,6 +473,7 @@
         }
 
         mainButton.addEventListener('click', handleClick);
+        mainButton.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     </script>
 </body>
 </html>
