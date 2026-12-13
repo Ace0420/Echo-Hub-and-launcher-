@@ -24,10 +24,15 @@
             flex-direction: column;
         }
 
+        /* The whole screen is the talk button, so a tap anywhere talks
+           and nobody can open a game by tapping the wrong spot. */
         #mainButton {
-            flex: 1 1 auto;
-            min-height: 55vh;
-            width: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             color: #fff;
             border: none;
@@ -68,8 +73,26 @@
             padding: 0 2rem;
         }
 
+        /* The game list is kept for TalkBack and keyboards, but is not
+           drawn on screen. A link shows only while it has keyboard focus. */
         .game-list {
-            flex: 0 0 auto;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
+        .game-list:focus-within {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: auto;
+            clip: auto;
+            white-space: normal;
+            z-index: 2;
             background: #000;
             padding: 1rem;
         }
@@ -92,16 +115,19 @@
             text-decoration: none;
         }
 
-        .game-list a:focus,
-        .game-list a:active {
+        .game-list a:focus {
             background: #16213e;
             outline: 3px solid #fff;
         }
 
         .version {
+            position: absolute;
+            bottom: 1rem;
+            left: 0;
+            width: 100%;
+            text-align: center;
             font-size: 0.9rem;
             opacity: 0.7;
-            padding-top: 0.8rem;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -116,14 +142,15 @@
     <button id="mainButton" aria-label="Echo Hub. Tap to talk, then say the name of a game. With TalkBack on, double tap.">
         <span class="status-text" id="statusText">TAP TO SPEAK</span>
         <span class="subtitle" id="subtitle" aria-live="polite">Say a game name, or say Help</span>
+        <span class="version" aria-hidden="true">Echo Hub, December 12 late update</span>
     </button>
 
     <!-- Real links, so a screen reader can open a game without using the microphone.
+         Not drawn on screen, so a tap never opens a game by mistake.
          This list is filled in from the GAMES list in the script below. -->
     <nav class="game-list" aria-label="Games">
         <h1>Echo Hub games</h1>
         <ul id="gameList"></ul>
-        <p class="version">Echo Hub, December 12 evening update</p>
     </nav>
 
     <!-- The shared hub link. Here it only handles "donate", and adds a
@@ -614,7 +641,7 @@
             if (!hasSpokenWelcome) {
                 hasSpokenWelcome = true;
                 speak('Welcome to Echo Hub, free voice games from Asa Hartz Games. You can play: ' + gamesSpoken() +
-                      ' Tap anywhere, then say a name or a number.');
+                      ' Tap anywhere on the screen, then say a name or a number.');
                 return;
             }
             startListening();
