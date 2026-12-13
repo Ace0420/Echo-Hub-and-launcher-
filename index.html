@@ -113,7 +113,7 @@
     </style>
 </head>
 <body>
-    <button id="mainButton" aria-label="Echo Hub. Tap to speak, then say the name of a game.">
+    <button id="mainButton" aria-label="Echo Hub. Tap to talk, then say the name of a game. With TalkBack on, double tap.">
         <span class="status-text" id="statusText">TAP TO SPEAK</span>
         <span class="subtitle" id="subtitle" aria-live="polite">Say a game name, or say Help</span>
     </button>
@@ -123,7 +123,7 @@
     <nav class="game-list" aria-label="Games">
         <h1>Echo Hub games</h1>
         <ul id="gameList"></ul>
-        <p class="version">Echo Hub, December 12 update</p>
+        <p class="version">Echo Hub, December 12 evening update</p>
     </nav>
 
     <!-- The shared hub link. Here it only handles "donate", and adds a
@@ -332,6 +332,48 @@
             speak(MIC_HELP);
         }
 
+        // MICROPHONE ACCESS, BLIND FRIENDLY
+        // The first time, Chrome pops up a small question asking whether this
+        // page may use the microphone. Before that happens, say what is coming
+        // and how to answer it with TalkBack. If the microphone is blocked,
+        // say how to turn it on instead of trying and failing.
+        let micPermission = 'unknown'; // 'granted', 'denied', 'prompt' or 'unknown'
+        let micAskExplained = false;
+        try {
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'microphone' }).then(function (status) {
+                    micPermission = status.state;
+                    status.onchange = function () { micPermission = status.state; };
+                }).catch(function () {});
+            }
+        } catch (e) {}
+        const MIC_ASK = 'Before I can listen, your phone will ask whether Echo Hub may use the microphone. ' +
+            'When it asks, choose the option that starts with Allow. With TalkBack on, swipe right until you hear Allow, then double tap. ' +
+            'Tap the screen again when you are ready to talk.';
+        // True when listening can start now. Otherwise it has said why not.
+        function micReady() {
+            if (micPermission === 'denied') { micBlocked(); return false; }
+            if (micPermission === 'prompt' && !micAskExplained) {
+                micAskExplained = true;
+                speak(MIC_ASK);
+                return false;
+            }
+            return true;
+        }
+        // A short buzz when the microphone opens, felt as well as heard.
+        function listenBuzz() {
+            try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+        }
+        // A Bluetooth keyboard or switch: Space or Enter talks, like a tap.
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            const focused = document.activeElement;
+            if (focused && focused !== document.body && focused !== mainButton) return;
+            if (focused === mainButton) return; // the button handles its own keys
+            event.preventDefault();
+            mainButton.click();
+        });
+
         function initSpeechRecognition() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
@@ -354,7 +396,7 @@
                 isListening = true;
                 mainButton.classList.add('listening');
                 updateStatus('LISTENING...', 'Speak now');
-                vibrate([50]);
+                listenBuzz();
             };
 
             recognition.onresult = function (event) {
@@ -440,6 +482,7 @@
                 speak('Stopped listening.');
                 return;
             }
+            if (!micReady()) return;
             if (!initSpeechRecognition()) return;
 
             try {
