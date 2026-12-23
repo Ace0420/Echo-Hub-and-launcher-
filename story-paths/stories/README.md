@@ -42,4 +42,4 @@ A scene's text, and an ending's name, can change depending on what was set. See 
 
 ## Words not to use in `hears`
 
-These words are already commands, so don't use them in `hears`: help, repeat, choices, restart, stories, menu, hub, donate, narrator.
+These words are already commands, so don't use them in `hears`: help, repeat, choices, restart, stories, menu, hub, donate, narrator, load, delete, new player. "Save" on its own is fine: in that scene it picks the choice.

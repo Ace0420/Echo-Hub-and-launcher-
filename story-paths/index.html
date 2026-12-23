@@ -57,6 +57,10 @@
     <!-- The shared hub link: "hub" and "donate". The same file is in every Echo game. -->
     <script src="echo-hub-link.js"></script>
 
+    <!-- Saves by name, so several people can share one phone. The same file
+         is in every Echo game that has it. The game works without it. -->
+    <script src="echo-saves.js"></script>
+
     <!-- THE STORY LIBRARY. One file per story, in the stories folder.
          To add a story, write its file and add one line here.
          The order here is the order of the story menu. -->
@@ -179,6 +183,7 @@
             } catch (e) {
                 // Saving is a bonus. The story carries on without it.
             }
+            if (saves) saves.keep();
         }
 
         function endingsFound(s) {
@@ -682,15 +687,26 @@
             return null;
         }
 
-        function openStory(s) {
+        // before: lines to say first, like "Welcome back, Bob!"
+        function openStory(s, before) {
             story = s;
             loadState(s);
             sceneLinesReset();
             if (state.scene && state.scene !== s.start && !currentScene().ending) {
-                return enter(state.scene, ['Welcome back to ' + s.title + '. Picking up where you left off. Say restart any time to begin again.']);
+                return enter(state.scene, (before || []).concat((before ? 'You are in ' : 'Welcome back to ') + s.title + '. Picking up where you left off. Say restart any time to begin again.'));
             }
             state.flags = {};
-            enter(s.start, [s.title + '.']);
+            enter(s.start, (before || []).concat(s.title + '.'));
+        }
+
+        // The last story played, if it is part way through.
+        function unfinishedStory() {
+            let lastId = '';
+            try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
+            const last = LIBRARY.find(s => s.id === lastId);
+            const save = last ? readSave(last) : null;
+            const scene = save && last.scenes[save.scene];
+            return scene && save.scene !== last.start && !scene.ending ? last : null;
         }
 
         // ============================================================
@@ -786,11 +802,52 @@
             hubLink.init({ say: function (text) { say(text); } });
         }
 
+        // Saves by name. Each story stays saved where it always was, and
+        // echo-saves.js keeps a copy of all of them for each name.
+        const saves = window.EchoSaves ? window.EchoSaves.create({
+            id: 'stories',
+            say: function (lines) { say(lines); },
+            take: function () {
+                const data = { last: localStorage.getItem(LAST_KEY) || '', stories: {} };
+                LIBRARY.forEach(function (s) { const saved = readSave(s); if (saved) data.stories[s.id] = saved; });
+                return data;
+            },
+            put: function (data) {
+                story = null;           // so nothing of the last player's is saved again
+                game.mode = 'menu';
+                const stories = (data && data.stories) || {};
+                LIBRARY.forEach(function (s) {
+                    if (stories[s.id]) localStorage.setItem(saveKey(s), JSON.stringify(stories[s.id]));
+                    else localStorage.removeItem(saveKey(s));
+                });
+                localStorage.setItem(LAST_KEY, (data && data.last) || '');
+            },
+            started: function () { return LIBRARY.some(s => !!readSave(s)); },
+            about: function (data) {
+                const count = Object.keys(data.stories || {}).length;
+                const found = Object.values(data.stories || {}).reduce((sum, s) => sum + Object.keys(s.endings || {}).length, 0);
+                return count + (count === 1 ? ' story' : ' stories') + ' started, ' + found + (found === 1 ? ' ending' : ' endings') + ' found';
+            },
+            busy: function () { return ''; },       // every scene is saved, so switching never loses anything
+            open: function (lines) {
+                const last = unfinishedStory();
+                if (last) openStory(last, lines); else showMenu(lines);
+            }
+        }) : null;
+
+        // "Save the fox" can be a choice in a story, and then it is not about saving the game.
+        function savesSomethingHere(command) {
+            if (game.mode !== 'story' || saves.waiting() || !/^ save /.test(command)) return false;
+            const rest = command.trim().split(' ').filter(w => !['save', 'the', 'him', 'her', 'it', 'them'].includes(w));
+            return openChoices(currentScene()).some(c => c.hears.includes('save') && rest.every(w => c.hears.includes(w)));
+        }
+
         function showHelp() {
             const lines = [];
             if (game.mode === 'menu') {
                 lines.push('Say the name or number of a story to play it. Say stories to hear the list again.');
                 lines.push('Every story saves your place, so you can switch stories and come back.');
+                if (saves) lines.push(saves.helpLine());
                 if (hubLink) lines.push(hubLink.helpLine());
                 return say(lines);
             }
@@ -799,6 +856,7 @@
             lines.push('Any time, say choices to hear the choices again, repeat to hear the last part again, restart to begin again, or stories to pick a different story.');
             lines.push('Your place is saved, so you can stop and come back whenever you like.');
             if (narratorCore) lines.push('Say narrator on for extra sounds and smells written fresh on your own device.');
+            if (saves) lines.push(saves.helpLine());
             if (hubLink) lines.push(hubLink.helpLine());
             say(lines);
         }
@@ -806,7 +864,7 @@
         function processCommand(spoken) {
             const command = plain(spoken);
 
-            if (hubLink && hubLink.isCommand(command)) {
+            if (hubLink && !(saves && saves.confirming()) && hubLink.isCommand(command)) {
                 hubLink.handleCommand(command);
                 return;
             }
@@ -818,6 +876,15 @@
                     return;
                 }
                 prepareSceneLines();
+            }
+
+            // Saves by name: save, load, list saves, delete save, new player.
+            if (saves && saves.waiting() && heard(command, ['repeat', 'say again', 'say that again', 'come again'])) {
+                return say(game.lastReport);
+            }
+            if (saves && !savesSomethingHere(command) && saves.handle(spoken)) {
+                game.confirmRestart = false;
+                return;
             }
 
             if (heard(command, ['stories', 'story list', 'library', 'other stories', 'another story', 'different story', 'menu', 'story menu'])) {
@@ -877,13 +944,9 @@
                 micButton.classList.remove('start-button');
                 if (!LIBRARY.length) return say('No stories could be loaded. Please try again later.');
                 // Pick up the last story if it is part way through.
-                let lastId = '';
-                try { lastId = localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
-                const last = LIBRARY.find(s => s.id === lastId);
-                const lastSave = last ? readSave(last) : null;
-                if (last && lastSave && last.scenes[lastSave.scene] && lastSave.scene !== last.start && !last.scenes[lastSave.scene].ending) {
-                    return openStory(last);
-                }
+                if (saves && saves.start()) return;     // several players: ask who it is
+                const last = unfinishedStory();
+                if (last) return openStory(last);
                 return showMenu([
                     'Welcome to Echo Story Paths: spoken stories where you choose what happens next.',
                     'At the end of each scene you will hear your choices. Tap, wait for the chirp, and say the one you want.'
