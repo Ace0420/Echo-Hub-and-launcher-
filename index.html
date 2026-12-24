@@ -142,7 +142,7 @@
     <button id="mainButton" aria-label="Echo Hub. Tap to talk, then say the name of a game. With TalkBack on, double tap.">
         <span class="status-text" id="statusText">TAP TO SPEAK</span>
         <span class="subtitle" id="subtitle" aria-live="polite">Say a game name, or say Help</span>
-        <span class="version" aria-hidden="true">Echo Hub, December 12 late update</span>
+        <span class="version" aria-hidden="true">Echo Hub, December 23 update</span>
     </button>
 
     <!-- Real links, so a screen reader can open a game without using the microphone.
@@ -198,6 +198,12 @@
                 url: 'https://ace0420.github.io/Echo-Hub-and-launcher-/story-paths/',
                 about: 'five spoken stories where you choose what happens next',
                 hears: ['story', 'stories', 'story paths', 'paths', 'ferry', 'night ferry', 'adventure story']
+            },
+            {
+                name: 'Echo Dungeon Party',
+                url: 'https://ace0420.github.io/Echo-Dungeon-Party/',
+                about: 'a dungeon adventure where you lead a whole party of heroes',
+                hears: ['party', 'dungeon party', 'the party', 'heroes', 'team']
             }
         ];
 
@@ -550,12 +556,19 @@
             // Whole words only, so "oops" does not count as "ops".
             const plain = function (text) { return ' ' + text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' '; };
             const said = plain(command);
+            // The longest match wins, so "Echo Dungeon Party" is not taken for
+            // "Echo Dungeon".
+            let best = null;
+            let bestLength = 0;
             for (const game of GAMES) {
-                if (said.includes(plain(game.name))) return game;
+                for (const phrase of [game.name].concat(game.hears)) {
+                    if (phrase.length > bestLength && said.includes(plain(phrase))) {
+                        best = game;
+                        bestLength = phrase.length;
+                    }
+                }
             }
-            for (const game of GAMES) {
-                if (game.hears.some(function (word) { return said.includes(plain(word)); })) return game;
-            }
+            if (best) return best;
             // By number. "The third one" means three, so listen for first, second, third before one, two, three.
             const words = said.trim().split(' ');
             const count = Math.min(GAMES.length, NUMBER_WORDS.length);
