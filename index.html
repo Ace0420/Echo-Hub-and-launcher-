@@ -142,8 +142,12 @@
     <button id="mainButton" aria-label="Echo Hub. Tap to talk, then say the name of a game. With TalkBack on, double tap.">
         <span class="status-text" id="statusText">TAP TO SPEAK</span>
         <span class="subtitle" id="subtitle" aria-live="polite">Say a game name, or say Help</span>
-        <span class="version" aria-hidden="true">Echo Hub, December 23 update</span>
+        <span class="version" aria-hidden="true">Echo Hub, December 26 third update</span>
     </button>
+
+    <!-- Read out by TalkBack in its own voice, even when this page cannot speak.
+         It sits outside the button, because words inside a button may not be announced. -->
+    <div id="announce" class="game-list" role="alert"></div>
 
     <!-- Real links, so a screen reader can open a game without using the microphone.
          Not drawn on screen, so a tap never opens a game by mistake.
@@ -246,38 +250,120 @@
 
         let lastSpoken = '';
 
+        // The hub must never go silent without noticing.
+        // - Long speeches are said one sentence at a time. Some phones drop
+        //   one very long line and say nothing at all.
+        // - If a line has not started after a few seconds, the voice is reset
+        //   and the line is tried once more.
+        // - If the voice still fails, the screen says so, the phone buzzes,
+        //   and whatever comes next (like opening a game) still happens.
+        const VOICE_START_MS = 3000;
+        let speechToken = 0;     // goes up each time, so old lines are ignored
+        let speechTimer = null;
+        let liveUtterance = null; // kept here so the browser cannot throw it away mid-sentence
+
+        function stopSpeaking() {
+            speechToken++;
+            clearTimeout(speechTimer);
+            liveUtterance = null;
+            try {
+                if (synthesis) synthesis.cancel();
+            } catch (e) {
+                // Ignore
+            }
+        }
+
+        // Hands words to TalkBack, for the times this page has no voice of its own.
+        function announce(text) {
+            document.getElementById('announce').textContent = text;
+        }
+
+        const HAS_VOICE = !!(synthesis && window.SpeechSynthesisUtterance);
+        const NO_VOICE_BROWSER = 'This browser cannot talk. Please open Echo Hub in Chrome.';
+
+        function voiceFailed() {
+            const why = HAS_VOICE ? 'No voice. Check media volume and text to speech in phone settings' : NO_VOICE_BROWSER;
+            subtitle.textContent = why;
+            announce(why);
+            vibrate([200, 100, 200, 100, 200]);
+        }
+
         function speak(text, callback) {
             lastSpoken = text;
+            stopSpeaking();
             if (!synthesis || !window.SpeechSynthesisUtterance) {
+                voiceFailed();
                 if (callback) callback();
                 return;
             }
 
-            try {
-                synthesis.cancel();
-            } catch (e) {
-                // Ignore
-            }
+            const token = speechToken;
+            const lines = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+            let index = 0;
+            let attempt = 0;
 
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.rate = 1.0;
-            utterance.pitch = 1;
-            utterance.volume = 1;
-
-            let finished = false;
-            function done() {
-                if (finished) return;
-                finished = true;
+            function finish() {
+                liveUtterance = null;
                 if (callback) callback();
             }
-            utterance.onend = done;
-            utterance.onerror = done;
 
-            try {
-                synthesis.speak(utterance);
-            } catch (e) {
-                done();
+            function sayLine() {
+                if (token !== speechToken) return;
+                clearTimeout(speechTimer);
+                if (index >= lines.length) { finish(); return; }
+
+                const line = lines[index];
+                const thisTry = ++attempt;
+                const isCurrent = function () { return token === speechToken && thisTry === attempt; };
+                let started = false;
+
+                const utterance = new SpeechSynthesisUtterance(line);
+                liveUtterance = utterance;
+                utterance.lang = 'en-US';
+                utterance.rate = 1.0;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                function nextLine() {
+                    if (!isCurrent()) return;
+                    index++;
+                    retried = false;
+                    sayLine();
+                }
+                function noVoice() {
+                    if (!isCurrent()) return;
+                    clearTimeout(speechTimer);
+                    attempt++;               // ignore anything late from this try
+                    try { synthesis.cancel(); synthesis.resume(); } catch (e) {}
+                    if (!retried) {
+                        retried = true;
+                        speechTimer = setTimeout(sayLine, 300);
+                        return;
+                    }
+                    voiceFailed();
+                    finish();
+                }
+
+                utterance.onstart = function () {
+                    if (!isCurrent()) return;
+                    started = true;
+                    clearTimeout(speechTimer);
+                    // Move on if the phone never reports the end of the line.
+                    speechTimer = setTimeout(nextLine, 5000 + line.length * 150);
+                };
+                utterance.onend = nextLine;
+                utterance.onerror = function () { if (started) nextLine(); else noVoice(); };
+
+                speechTimer = setTimeout(noVoice, VOICE_START_MS);
+                try {
+                    synthesis.speak(utterance);
+                } catch (e) {
+                    noVoice();
+                }
             }
+
+            let retried = false;
+            sayLine();
         }
 
         function updateStatus(text, subtext) {
@@ -518,11 +604,7 @@
             if (!micReady()) return;
             if (!initSpeechRecognition()) return;
 
-            try {
-                if (synthesis) synthesis.cancel();
-            } catch (e) {
-                // Ignore
-            }
+            stopSpeaking();
 
             const session = listenSession;
             listenTimer = setTimeout(function () {
@@ -650,18 +732,69 @@
         // is often silent. Every tap after that listens.
         // ============================================================
 
+        const WELCOME_START = 'Welcome to Echo Hub, free voice games from Asa Hartz Games.';
+        const WELCOME_REST = 'You can play: ' + gamesSpoken() +
+            ' Tap anywhere on the screen, then say a name or a number.';
+
         function handleClick() {
+            announce('');
             if (!hasSpokenWelcome) {
                 hasSpokenWelcome = true;
-                speak('Welcome to Echo Hub, free voice games from Asa Hartz Games. You can play: ' + gamesSpoken() +
-                      ' Tap anywhere on the screen, then say a name or a number.');
+                showReady();
+                speak(WELCOME_START + ' ' + WELCOME_REST);
                 return;
             }
             startListening();
         }
 
+        // ARRIVING
+        // Try the welcome straight away. Chrome usually refuses until the page
+        // has been touched. Then TalkBack is given the words to say instead,
+        // and the first tap speaks the welcome.
+        // The first tap ALWAYS speaks the welcome, even if the phone claims it
+        // was already said, because the player may not have heard it.
+        function arrive() {
+            if (!HAS_VOICE) {
+                updateStatus('OPEN IN CHROME', NO_VOICE_BROWSER);
+                announce(NO_VOICE_BROWSER);
+                return;
+            }
+            const token = speechToken;
+            let begun = false;
+            const hello = new SpeechSynthesisUtterance(WELCOME_START);
+            hello.lang = 'en-US';
+            liveUtterance = hello;
+            hello.onstart = function () {
+                if (token === speechToken) begun = true;
+            };
+            hello.onend = function () {
+                if (token !== speechToken || !begun) return;
+                speak(WELCOME_REST);
+                lastSpoken = WELCOME_START + ' ' + WELCOME_REST;
+            };
+            try { synthesis.speak(hello); } catch (e) {}
+            setTimeout(function () {
+                if (token !== speechToken || begun) return;
+                stopSpeaking();
+                updateStatus('TAP TO START', 'Tap anywhere to hear the welcome');
+                announce('Welcome to Echo Hub. Double tap anywhere to start.');
+            }, 1500);
+        }
+
+        // Coming back from a game with the Back button can bring this page back
+        // frozen on OPENING. Start fresh, so the next tap speaks the welcome.
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) return;
+            stopListening();
+            stopSpeaking();
+            hasSpokenWelcome = false;
+            showReady();
+            arrive();
+        });
+
         mainButton.addEventListener('click', handleClick);
         mainButton.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        arrive();
     </script>
 </body>
 </html>
